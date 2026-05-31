@@ -2,13 +2,19 @@ const header = document.querySelector("[data-header]");
 const nav = document.querySelector("[data-nav]");
 const navToggle = document.querySelector("[data-nav-toggle]");
 const toast = document.querySelector("[data-toast]");
+const sections = Array.from(document.querySelectorAll("main > section"));
+const routedIds = new Set(["home", "services", "journey", "team", "booking", "impact"]);
+const homeSections = new Set(["home"]);
+const homeSectionClasses = new Set(["intro", "announcements"]);
+
+document.body.classList.add("is-routed");
 
 const setHeaderState = () => {
-  header.classList.toggle("scrolled", window.scrollY > 18);
+  const currentRoute = getRouteFromHash();
+  header.classList.toggle("scrolled", window.scrollY > 18 || currentRoute !== "home");
 };
 
 window.addEventListener("scroll", setHeaderState, { passive: true });
-setHeaderState();
 
 navToggle.addEventListener("click", () => {
   const isOpen = nav.classList.toggle("open");
@@ -16,13 +22,65 @@ navToggle.addEventListener("click", () => {
   navToggle.setAttribute("aria-expanded", String(isOpen));
 });
 
-nav.addEventListener("click", (event) => {
-  if (event.target.matches("a")) {
-    nav.classList.remove("open");
-    header.classList.remove("open");
-    navToggle.setAttribute("aria-expanded", "false");
+const closeNav = () => {
+  nav.classList.remove("open");
+  header.classList.remove("open");
+  navToggle.setAttribute("aria-expanded", "false");
+};
+
+const getRouteFromHash = () => {
+  const route = window.location.hash.replace("#", "");
+  return routedIds.has(route) ? route : "home";
+};
+
+const setActiveRoute = (route, shouldPush = false) => {
+  const targetRoute = routedIds.has(route) ? route : "home";
+
+  if (shouldPush) {
+    const nextHash = targetRoute === "home" ? "#home" : `#${targetRoute}`;
+    if (window.location.hash !== nextHash) {
+      history.pushState({ route: targetRoute }, "", nextHash);
+    }
   }
+
+  sections.forEach((section) => {
+    const isHomeExtra = targetRoute === "home" && (
+      homeSections.has(section.id) ||
+      Array.from(homeSectionClasses).some((className) => section.classList.contains(className))
+    );
+    const isActive = section.id === targetRoute || isHomeExtra;
+    section.classList.toggle("is-view-active", isActive);
+    section.setAttribute("aria-hidden", String(!isActive));
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const linkRoute = link.getAttribute("href").slice(1);
+    const isCurrent = linkRoute === targetRoute;
+    if (isCurrent && routedIds.has(linkRoute)) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+
+  closeNav();
+  window.scrollTo(0, 0);
+  setHeaderState();
+};
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+
+  const route = link.getAttribute("href").slice(1);
+  if (!routedIds.has(route)) return;
+
+  event.preventDefault();
+  setActiveRoute(route, true);
 });
+
+window.addEventListener("popstate", () => setActiveRoute(getRouteFromHash()));
+setActiveRoute(getRouteFromHash());
 
 document.querySelectorAll("[data-filter]").forEach((button) => {
   button.addEventListener("click", () => {

@@ -266,6 +266,35 @@ section {
   padding: 88px clamp(18px, 5vw, 72px);
 }
 
+body.is-routed main > section:not(.is-view-active) {
+  display: none;
+}
+
+body.is-routed main > section.is-view-active {
+  animation: view-enter 0.24s ease both;
+}
+
+body.is-routed main > section.is-view-active:not(.hero) {
+  min-height: calc(100vh - 86px);
+  padding-top: 118px;
+}
+
+body.is-routed .main-nav a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .band {
   background: #fff4e4;
 }
