@@ -39,6 +39,7 @@ document.querySelectorAll("[data-filter]").forEach((button) => {
 });
 
 const showToast = (message) => {
+  if (!toast) return;
   toast.textContent = message;
   toast.classList.add("show");
   window.clearTimeout(showToast.timer);
@@ -48,9 +49,23 @@ const showToast = (message) => {
 const getRecords = (key) => JSON.parse(localStorage.getItem(key) || "[]");
 const setRecords = (key, records) => localStorage.setItem(key, JSON.stringify(records));
 const momentsKey = "dtt-moment-photos";
+const momentOwnerKey = "dtt-moment-owner";
 const momentsApi = "api/moments";
 const maxMomentSize = 4 * 1024 * 1024;
 let sharedMomentsAvailable = false;
+
+const getMomentOwnerId = () => {
+  const existingOwnerId = localStorage.getItem(momentOwnerKey);
+  if (existingOwnerId) return existingOwnerId;
+
+  const ownerId = crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  localStorage.setItem(momentOwnerKey, ownerId);
+  return ownerId;
+};
+
+const momentOwnerId = getMomentOwnerId();
 
 const formatTime = (value) => new Intl.DateTimeFormat("zh-CN", {
   year: "numeric",
@@ -113,7 +128,7 @@ const loadMoments = async () => {
 
 const persistMoments = async (action, payload = {}) => {
   try {
-    const moments = await requestMomentsApi({ action, ...payload });
+    const moments = await requestMomentsApi({ action, ownerId: momentOwnerId, ...payload });
     sharedMomentsAvailable = true;
     return moments;
   } catch (error) {
@@ -124,13 +139,17 @@ const persistMoments = async (action, payload = {}) => {
       return moments;
     }
     if (action === "delete") {
-      const moments = getRecords(momentsKey).filter((moment) => moment.id !== payload.id);
+      const moments = getRecords(momentsKey).filter((moment) => {
+        if (moment.id !== payload.id) return true;
+        return moment.ownerId !== momentOwnerId;
+      });
       setRecords(momentsKey, moments);
       return moments;
     }
-    if (action === "clear") {
-      setRecords(momentsKey, []);
-      return [];
+    if (action === "clearMine") {
+      const moments = getRecords(momentsKey).filter((moment) => moment.ownerId !== momentOwnerId);
+      setRecords(momentsKey, moments);
+      return moments;
     }
     return getRecords(momentsKey);
   }
@@ -163,6 +182,8 @@ const renderMoments = async (knownMoments) => {
     const name = escapeHTML(moment.name);
     const downloadName = escapeHTML(moment.downloadName);
     const alt = escapeHTML(moment.caption || "实践照片");
+    const canDelete = moment.ownerId === momentOwnerId;
+    const ownerLabel = canDelete ? "我上传的照片" : "他人上传";
 
     return `
     <article class="moment-card">
@@ -172,10 +193,11 @@ const renderMoments = async (knownMoments) => {
         <div class="moment-meta">
           <span>上传时间：${formatTime(moment.uploadedAt)}</span>
           <span>文件：${name} · ${formatSize(moment.size)}</span>
+          <span>${ownerLabel}</span>
         </div>
         <div class="moment-actions">
           <a class="btn primary" href="${moment.dataUrl}" download="${downloadName}">下载照片</a>
-          <button class="btn ghost" type="button" data-delete-moment="${moment.id}">删除</button>
+          ${canDelete ? `<button class="btn ghost danger" type="button" data-delete-moment="${moment.id}">删除</button>` : ""}
         </div>
       </div>
     </article>
@@ -215,6 +237,7 @@ if (momentForm) {
           size: file.size,
           caption,
           uploadedAt,
+          ownerId: momentOwnerId,
           dataUrl
         };
       }));
@@ -238,9 +261,9 @@ if (momentForm) {
   });
 
   clearMomentsButton.addEventListener("click", async () => {
-    const moments = await persistMoments("clear");
+    const moments = await persistMoments("clearMine");
     await renderMoments(moments);
-    showToast("照片库已清空。");
+    showToast("已删除你上传的照片，其他用户的照片已保留。");
   });
 
   renderMoments();

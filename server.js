@@ -14,6 +14,7 @@ const root = path.resolve(readArg("--root", __dirname));
 const uploadsDir = path.join(root, "uploads");
 const momentsFile = path.join(uploadsDir, "moments.json");
 const maxBodySize = 60 * 1024 * 1024;
+const isValidOwnerId = (ownerId) => typeof ownerId === "string" && ownerId.length >= 8 && ownerId.length <= 80;
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -105,7 +106,9 @@ const handleMomentsApi = async (request, response) => {
     const moments = readMoments();
 
     if (payload.action === "upload") {
-      const additions = Array.isArray(payload.moments) ? payload.moments : [];
+      const additions = Array.isArray(payload.moments) && isValidOwnerId(payload.ownerId)
+        ? payload.moments.map((moment) => ({ ...moment, ownerId: payload.ownerId }))
+        : [];
       const nextMoments = [...additions, ...moments];
       saveMoments(nextMoments);
       sendJson(response, 200, nextMoments);
@@ -113,15 +116,19 @@ const handleMomentsApi = async (request, response) => {
     }
 
     if (payload.action === "delete") {
-      const nextMoments = moments.filter((moment) => moment.id !== payload.id);
+      const nextMoments = moments.filter((moment) => {
+        if (moment.id !== payload.id) return true;
+        return moment.ownerId !== payload.ownerId;
+      });
       saveMoments(nextMoments);
       sendJson(response, 200, nextMoments);
       return;
     }
 
-    if (payload.action === "clear") {
-      saveMoments([]);
-      sendJson(response, 200, []);
+    if (payload.action === "clearMine") {
+      const nextMoments = moments.filter((moment) => moment.ownerId !== payload.ownerId);
+      saveMoments(nextMoments);
+      sendJson(response, 200, nextMoments);
       return;
     }
 

@@ -249,6 +249,11 @@ a {
   box-shadow: none;
 }
 
+.danger {
+  color: var(--white);
+  background: var(--deep-red);
+}
+
 .secondary {
   color: var(--white);
   background: rgba(255, 255, 255, 0.18);
@@ -257,8 +262,8 @@ a {
 
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 700px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 220px;
   margin-top: 42px;
   border-top: 1px solid rgba(255, 255, 255, 0.36);
   border-bottom: 1px solid rgba(255, 255, 255, 0.28);
@@ -594,6 +599,23 @@ p {
   align-items: end;
 }
 
+.moment-fields label {
+  display: grid;
+  gap: 7px;
+  font-weight: 900;
+}
+
+.moment-fields input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 13px;
+  color: var(--ink);
+  background: var(--white);
+  font: inherit;
+}
+
 .storage-note {
   margin: 0;
 }
@@ -749,8 +771,6 @@ p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .form-layout,
-  .smart-form.compact,
   .moments-layout,
   .moment-fields {
     grid-template-columns: 1fr;
@@ -796,8 +816,7 @@ p {
   .impact-grid,
   .download-grid,
   .gallery,
-  .moments-grid,
-  .smart-form {
+  .moments-grid {
     grid-template-columns: 1fr;
   }
 
