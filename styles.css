@@ -242,6 +242,13 @@ a {
   box-shadow: 0 12px 28px rgba(180, 35, 42, 0.28);
 }
 
+.ghost {
+  color: var(--deep-red);
+  background: #fff8ed;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
 .secondary {
   color: var(--white);
   background: rgba(255, 255, 255, 0.18);
@@ -530,6 +537,152 @@ p {
   box-shadow: var(--shadow);
 }
 
+.moments-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+
+.moment-uploader {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--shadow);
+}
+
+.upload-drop {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-height: 126px;
+  place-items: center;
+  border: 2px dashed #d8b895;
+  border-radius: 8px;
+  background: #fff8ed;
+  text-align: center;
+  cursor: pointer;
+}
+
+.upload-drop span {
+  color: var(--deep-red);
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.upload-drop strong,
+.storage-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.upload-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.moment-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.storage-note {
+  margin: 0;
+}
+
+.moments-toolbar {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+}
+
+.moments-toolbar strong {
+  color: var(--green);
+  font-size: 18px;
+}
+
+.moments-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.moment-card,
+.empty-moments {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.moment-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.moment-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #f3eadc;
+}
+
+.moment-body {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.moment-body h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.moment-meta {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.moment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.moment-actions .btn {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.empty-moments {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty-moments strong {
+  color: var(--deep-red);
+  font-size: 22px;
+}
+
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -591,8 +744,20 @@ p {
   .team-grid,
   .impact-grid,
   .download-grid,
-  .gallery {
+  .gallery,
+  .moments-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-layout,
+  .smart-form.compact,
+  .moments-layout,
+  .moment-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .moments-toolbar {
+    justify-items: start;
   }
 
 }
@@ -630,7 +795,9 @@ p {
   .team-grid,
   .impact-grid,
   .download-grid,
-  .gallery {
+  .gallery,
+  .moments-grid,
+  .smart-form {
     grid-template-columns: 1fr;
   }
 

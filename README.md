@@ -10,12 +10,19 @@
 - 队伍分工：展示统筹联络、中医服务、红色宣讲、调研数据、宣传影像、后勤安全等小组职责。
 - 成果展示：数据看板、影像墙、成果包入口。
 - 队内通知与下载区：集中放置常用入口。
+- 精彩瞬间照片库：队员可上传活动照片，自动显示上传时间，并提供单张照片下载；通过本地服务器运行时支持同一网站地址下的用户共享查看和下载。
 
 ## 使用方式
 
 直接在浏览器打开 `index.html`。
 
-也可以用本地服务器运行：
+推荐双击 `打开本地网站.cmd` 启动本地服务器。窗口打开后访问：
+
+```text
+http://localhost:8080/index.html
+```
+
+也可以用 PowerShell 运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\server.ps1 -Port 8080
@@ -27,15 +34,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\server.ps1 -Port 8080
 http://localhost:8080/index.html
 ```
 
+推荐使用本地服务器访问网站，这样“精彩瞬间”照片会保存到 `uploads/moments.json`，同一台电脑或局域网内访问该服务地址的用户可以看到同一套照片库。直接双击打开 `index.html` 时，照片只保存在当前浏览器中，适合离线演示。
+
 ## 文件结构
 
 - `index.html`：网站页面结构与内容。
 - `styles.css`：响应式视觉样式。
-- `script.js`：导航、筛选和数据动画。
-- `server.ps1`：本地静态网站服务器。
+- `script.js`：导航、筛选、精彩瞬间照片上传下载和数据动画。
+- `server.js`：本地网站服务器，包含精彩瞬间照片库接口。
+- `server.ps1`：Windows PowerShell 启动脚本，会调用 `server.js`。
+- `打开本地网站.cmd`：双击即可启动本地网站，适合日常浏览和现场演示。
+
 - `assets/hero-volunteers.png`：首页和成果展示使用的项目视觉图。
 
 ## 后续可扩展
+
+- 将精彩瞬间照片库接入对象存储、云数据库或后台接口，实现真正的跨用户共享上传与下载。
 
 - 为成果墙增加真实活动照片。
 - 将调研问卷导出为 Excel。
