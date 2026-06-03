@@ -44,6 +44,94 @@ const showToast = (message) => {
 
 const getRecords = (key) => JSON.parse(localStorage.getItem(key) || "[]");
 const setRecords = (key, records) => localStorage.setItem(key, JSON.stringify(records));
+const momentsKey = "dtt-moment-photos";
+const momentsApi = "api/moments";
+const maxMomentSize = 4 * 1024 * 1024;
+let sharedMomentsAvailable = false;
+
+const formatTime = (value) => new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+}).format(new Date(value));
+
+const formatSize = (size) => {
+  if (size >= 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+};
+
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  "\"": "&quot;",
+  "'": "&#39;"
+}[char]));
+
+const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.addEventListener("load", () => resolve(reader.result));
+  reader.addEventListener("error", () => reject(new Error("照片读取失败")));
+  reader.readAsDataURL(file);
+});
+
+const canUseMomentsApi = () => ["http:", "https:"].includes(window.location.protocol);
+
+const requestMomentsApi = async (payload) => {
+  if (!canUseMomentsApi()) throw new Error("当前不是服务器模式");
+
+  const options = payload
+    ? {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }
+    : { cache: "no-store" };
+
+  const response = await fetch(momentsApi, options);
+  if (!response.ok) throw new Error("照片接口不可用");
+  return response.json();
+};
+
+const loadMoments = async () => {
+  try {
+    const moments = await requestMomentsApi();
+    sharedMomentsAvailable = true;
+    return moments;
+  } catch (error) {
+    sharedMomentsAvailable = false;
+    return getRecords(momentsKey);
+  }
+};
+
+const persistMoments = async (action, payload = {}) => {
+  try {
+    const moments = await requestMomentsApi({ action, ...payload });
+    sharedMomentsAvailable = true;
+    return moments;
+  } catch (error) {
+    sharedMomentsAvailable = false;
+    if (action === "upload") {
+      const moments = [...payload.moments, ...getRecords(momentsKey)];
+      setRecords(momentsKey, moments);
+      return moments;
+    }
+    if (action === "delete") {
+      const moments = getRecords(momentsKey).filter((moment) => moment.id !== payload.id);
+      setRecords(momentsKey, moments);
+      return moments;
+    }
+    if (action === "clear") {
+      setRecords(momentsKey, []);
+      return [];
+    }
+    return getRecords(momentsKey);
+  }
+};
 
 document.querySelectorAll("[data-form]").forEach((form) => {
   form.addEventListener("submit", (event) => {
@@ -59,6 +147,116 @@ document.querySelectorAll("[data-form]").forEach((form) => {
     form.reset();
   });
 });
+
+const momentsGrid = document.querySelector("[data-moments-grid]");
+const momentForm = document.querySelector("[data-moment-form]");
+const momentInput = document.querySelector("[data-moment-input]");
+const momentCount = document.querySelector("[data-moment-count]");
+const clearMomentsButton = document.querySelector("[data-clear-moments]");
+
+const renderMoments = async (knownMoments) => {
+  if (!momentsGrid) return;
+
+  const moments = knownMoments || await loadMoments();
+  momentCount.textContent = `${moments.length} 张照片 · ${sharedMomentsAvailable ? "共享模式" : "本地演示"}`;
+
+  if (!moments.length) {
+    momentsGrid.innerHTML = `
+      <article class="empty-moments">
+        <strong>还没有上传照片</strong>
+        <span>把实践现场、宣讲课堂、服务合影放进这里，形成队伍可下载的影像资料库。</span>
+      </article>
+    `;
+    return;
+  }
+
+  momentsGrid.innerHTML = moments.map((moment) => {
+    const caption = escapeHTML(moment.caption || "未命名精彩瞬间");
+    const name = escapeHTML(moment.name);
+    const downloadName = escapeHTML(moment.downloadName);
+    const alt = escapeHTML(moment.caption || "实践照片");
+
+    return `
+    <article class="moment-card">
+      <img src="${moment.dataUrl}" alt="${alt}">
+      <div class="moment-body">
+        <h3>${caption}</h3>
+        <div class="moment-meta">
+          <span>上传时间：${formatTime(moment.uploadedAt)}</span>
+          <span>文件：${name} · ${formatSize(moment.size)}</span>
+        </div>
+        <div class="moment-actions">
+          <a class="btn primary" href="${moment.dataUrl}" download="${downloadName}">下载照片</a>
+          <button class="btn ghost" type="button" data-delete-moment="${moment.id}">删除</button>
+        </div>
+      </div>
+    </article>
+  `;
+  }).join("");
+};
+
+if (momentForm) {
+  momentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const files = Array.from(momentInput.files || []);
+    const caption = new FormData(momentForm).get("caption").trim();
+    const validFiles = files.filter((file) => file.type.startsWith("image/") && file.size <= maxMomentSize);
+
+    if (!files.length) {
+      showToast("请先选择要上传的照片。");
+      return;
+    }
+
+    if (validFiles.length !== files.length) {
+      showToast("已跳过非图片或超过 4MB 的文件。");
+    }
+
+    if (!validFiles.length) return;
+
+    try {
+      const uploadedAt = new Date().toISOString();
+      const additions = await Promise.all(validFiles.map(async (file) => {
+        const dataUrl = await readFileAsDataUrl(file);
+        const safeName = file.name.replace(/[\\/:*?"<>|]/g, "_");
+        return {
+          id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          name: safeName,
+          downloadName: `精彩瞬间-${safeName}`,
+          type: file.type,
+          size: file.size,
+          caption,
+          uploadedAt,
+          dataUrl
+        };
+      }));
+
+      const moments = await persistMoments("upload", { moments: additions });
+      momentForm.reset();
+      await renderMoments(moments);
+      showToast(`已上传 ${additions.length} 张照片，可在照片库下载。`);
+    } catch (error) {
+      showToast("照片保存失败，可能是浏览器本地空间不足。");
+    }
+  });
+
+  momentsGrid.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-delete-moment]");
+    if (!button) return;
+
+    const moments = await persistMoments("delete", { id: button.dataset.deleteMoment });
+    await renderMoments(moments);
+    showToast("照片已删除。");
+  });
+
+  clearMomentsButton.addEventListener("click", async () => {
+    const moments = await persistMoments("clear");
+    await renderMoments(moments);
+    showToast("照片库已清空。");
+  });
+
+  renderMoments();
+}
 
 const animateCount = (node) => {
   const target = Number(node.dataset.count);

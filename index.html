@@ -26,6 +26,7 @@
       <a href="#journey">实践行程</a>
       <a href="#team">队伍分工</a>
       <a href="#impact">成果展示</a>
+      <a href="#moments">精彩瞬间</a>
       <a class="nav-cta" href="#booking">预约服务</a>
     </nav>
   </header>
@@ -329,6 +330,40 @@
         <a href="#booking">服务预约表</a>
         <a href="#journey">实践日程表</a>
         <a href="#services">宣讲项目清单</a>
+      </div>
+    </section>
+
+    <section class="moments" id="moments">
+      <div class="section-head">
+        <p class="eyebrow">网站功能 07</p>
+        <h2>精彩瞬间照片库</h2>
+      </div>
+      <div class="moments-layout">
+        <form class="moment-uploader" data-moment-form>
+          <label class="upload-drop">
+            <span>选择照片</span>
+            <strong>支持 JPG、PNG、WebP，单张不超过 4MB</strong>
+            <input type="file" name="photos" accept="image/*" multiple data-moment-input>
+          </label>
+          <div class="moment-fields">
+            <label>
+              拍摄说明
+              <input type="text" name="caption" maxlength="36" placeholder="例如：义诊现场、红色课堂、入户调研">
+            </label>
+            <button class="btn primary" type="submit">上传照片</button>
+          </div>
+          <p class="storage-note">通过 server.ps1 运行时启用共享照片库；直接打开 HTML 时自动切换为浏览器本地演示。</p>
+        </form>
+        <div class="moments-toolbar">
+          <strong data-moment-count>0 张照片</strong>
+          <button class="btn ghost" type="button" data-clear-moments>清空照片库</button>
+        </div>
+      </div>
+      <div class="moments-grid" data-moments-grid>
+        <article class="empty-moments">
+          <strong>还没有上传照片</strong>
+          <span>把实践现场、宣讲课堂、服务合影放进这里，形成队伍可下载的影像资料库。</span>
+        </article>
       </div>
     </section>
   </main>
